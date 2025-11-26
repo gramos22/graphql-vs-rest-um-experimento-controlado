@@ -1,0 +1,43 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam ArrowColor #222222
+skinparam ActorStyle awesome
+
+actor "Pesquisador" as User
+participant "CLI (main.py)" as CLI
+participant "Carregador de Config" as Config
+participant "MeasurementService" as Service
+participant "GraphQLRunner" as GQL
+participant "RESTRunner" as REST
+participant "GraphQLClient" as GqlClient
+participant "RESTClient" as RestClient
+database "CSV Writer" as CSV
+participant "GitHub GraphQL API" as GQLAPI
+participant "GitHub REST API" as RESTAPI
+
+User -> CLI : Inicia passando os argumentos necessários
+CLI -> Config : carregar configurações
+Config --> CLI : ExperimentSettings
+CLI -> Service : run(settings)
+
+loop Para cada nível de consulta
+    Service -> GQL : execute(level, iteration)
+    GQL -> GqlClient : POST query + variáveis
+    GqlClient -> GQLAPI : requisição HTTPS
+    GQLAPI --> GqlClient : resposta JSON
+    GqlClient --> GQL : resposta
+    GQL --> Service : MeasurementResult (GraphQL)
+    Service -> CSV : gravar medição
+
+    Service -> REST : execute(level, iteration)
+    REST -> RestClient : sequência de GETs
+    RestClient -> RESTAPI : requisição(ões) HTTPS
+    RESTAPI --> RestClient : resposta(s) JSON
+    RestClient --> REST : respostas + bytes
+    REST --> Service : MeasurementResult (REST)
+    Service -> CSV : gravar medição
+end
+
+CSV --> User : data/measurements.csv
+@enduml

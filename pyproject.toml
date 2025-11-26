@@ -1,0 +1,19 @@
+[project]
+name = "experimento-graphql-vs-rest"
+version = "1.0.0"
+description = "Sistema para medir a performance das APIs do GitHub GraphQL vs REST, utilizando boas práticas e arquitetura limpa"
+requires-python = ">=3.12"
+dependencies = [
+    "requests>=2.32",
+    "python-dotenv>=1.0",
+    "pandas>=2.2",
+]
+
+dynamic = ["readme"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+packages = ["domain", "application", "infrastructure", "app"]
+
+[tool.setuptools.dynamic]
+readme = {file = "README.md"}
