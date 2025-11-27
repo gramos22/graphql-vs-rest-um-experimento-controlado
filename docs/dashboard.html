@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GraphQL vs REST</title>
+    
+    <!-- Bootstrap 5 & Plotly -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.21/lodash.min.js"></script>
+
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --header-bg: #2c3e50;
+            --accent-color: #3498db;
+            --bg-color: #f4f7f6;
+            --card-shadow: 0 4px 6px rgba(0,0,0,0.04);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            color: #444;
+            padding-bottom: 60px;
+        }
+
+        /* --- Header --- */
+        .dashboard-header {
+            background: var(--header-bg);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        /* --- Filter Bar --- */
+        .filter-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--card-shadow);
+            border-left: 5px solid var(--accent-color);
+        }
+        .filter-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #888;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        /* --- Charts --- */
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 1.5rem;
+            height: 100%;
+            transition: transform 0.2s;
+        }
+        .chart-container:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+        }
+        .chart-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* --- Beautiful Table --- */
+        .table-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+        }
+        .custom-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .custom-table thead {
+            background-color: #34495e;
+            color: white;
+        }
+        .custom-table th {
+            padding: 15px;
+            font-weight: 600;
+            text-align: center;
+            border: 1px solid #46627f;
+            vertical-align: middle;
+        }
+        .custom-table td {
+            padding: 12px 15px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            vertical-align: middle;
+        }
+        .custom-table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+        .level-cell {
+            font-weight: 700;
+            color: #2c3e50;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            background-color: #fdfdfd;
+            border-right: 2px solid #eee;
+        }
+        .value-main {
+            font-size: 1.05rem;
+            font-weight: 500;
+        }
+        .value-sub {
+            font-size: 0.8rem;
+            color: #999;
+            display: block;
+        }
+        
+        /* Diff Badges */
+        .badge-diff {
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            display: inline-block;
+            min-width: 80px;
+        }
+        .bg-better { background-color: #d4edda; color: #155724; } /* Verde */
+        .bg-worse { background-color: #f8d7da; color: #721c24; }  /* Vermelho */
+        .bg-neutral { background-color: #e2e3e5; color: #3498db; }
+
+        .border-left-sep {
+            border-left: 2px solid #e9ecef !important;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="dashboard-header text-center">
+        <div class="container">
+            <h1 class="display-6 fw-bold">GraphQL vs REST</h1>
+            <p class="mb-0 opacity-75">Análise de Desempenho e Consumo de Rede</p>
+        </div>
+    </header>   
+
+    <div class="container px-4">
+        
+        <!-- Filters -->
+        <div class="filter-card">
+            <div class="row align-items-center">
+                <div class="col-md-1 text-center">
+                    <span style="font-size: 2rem;">⚙️</span>
+                </div>
+                <div class="col-md-5">
+                    <div class="filter-title">Período de Execução:</div>
+                    <div class="d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input filter-period" type="checkbox" value="Manhã" id="p1" checked>
+                            <label class="form-check-label" for="p1">Manhã</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input filter-period" type="checkbox" value="Tarde" id="p2" checked>
+                            <label class="form-check-label" for="p2">Tarde</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input filter-period" type="checkbox" value="Noite" id="p3" checked>
+                            <label class="form-check-label" for="p3">Noite</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-1 d-none d-md-block border-end"></div>
+                <div class="col-md-5">
+                    <div class="filter-title">Tipo de API:</div>
+                    <div class="d-flex gap-3 justify-content-center">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input filter-provider" type="checkbox" id="provGQL" value="graphql" checked>
+                            <label class="form-check-label fw-bold" style="color: #e535ab;" for="provGQL">GraphQL</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input filter-provider" type="checkbox" id="provREST" value="rest" checked>
+                            <label class="form-check-label fw-bold" style="color: #3498db;" for="provREST">REST API</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ROW 1: Overview Charts -->
+        <div class="row mb-4">
+            <div class="col-lg-6 mb-3 mb-lg-0">
+                <div class="chart-container">
+                    <div class="chart-title">📈 Escalabilidade
+                        <span class="badge bg-primary">Complexidade</span>
+                    </div>
+                    <div id="chartEvolution" style="height: 300px;"></div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="chart-container">
+                    <div class="chart-title">
+                        <span>🎯 Correlação: Tempo vs Tamanho</span>
+                        <span class="badge bg-secondary">Overview</span>
+                    </div>
+                    <div id="chartScatter" style="height: 350px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ROW 2: Performance Charts -->
+        <div class="row mb-4">
+            <div class="col-lg-6 mb-3 mb-lg-0">
+                <div class="chart-container">
+                    <div class="chart-title">⏱️ Distribuição de Latência (ms)
+                        <span class="badge bg-success">Performance</span>
+                    </div>
+                    <div id="chartDurationBox" style="height: 350px;"></div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="chart-container">
+                    <div class="chart-title">📦 Tamanho da Resposta (Bytes)
+                        <span class="badge bg-warning text-dark">Eficiência</span>
+                    </div>
+                    <div id="chartSizeBytes" style="height: 350px;"></div>
+                </div>
+            </div>
+        </div>
+
+         <!-- ROW 3: Secondary Analysis -->
+         <div class="row mb-5">
+            <div class="col-lg-6 mb-3 mb-lg-0">
+                <div class="chart-container">
+                    <div class="chart-title">
+                        <span>📡 Requisições</span>
+                        <span class="badge bg-secondary">Custo</span>
+                    </div>
+                    <div id="chartRequests" style="height: 350px;"></div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="chart-container">
+                    <div class="chart-title">🕒 Estabilidade Temporal
+                        <span class="badge bg-primary">Controle</span>
+                    </div>
+                    <div id="chartTemporal" style="height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ROW 4: Detailed Table -->
+        <div class="row">
+            <div class="col-12">
+                <h4 class="mb-3 text-secondary border-bottom pb-2">📋 Detalhamento Estatístico</h4>
+                <div class="table-card">
+                    <div class="table-responsive">
+                        <table class="custom-table" id="statsTable">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2" style="width: 10%;">Nível</th>
+                                    <th colspan="3" style="width: 45%;">Tempo de Resposta (ms)</th>
+                                    <th colspan="3" style="width: 45%; border-left: 1px solid #5d7b93;">Tamanho da Resposta (Bytes)</th>
+                                </tr>
+                                <tr>
+                                    <!-- Time -->
+                                    <th style="color: #ffccf2;">GraphQL</th>
+                                    <th style="color: #d6eaff;">REST</th>
+                                    <th>Diferença %</th>
+                                    <!-- Bytes -->
+                                    <th style="color: #ffccf2; border-left: 1px solid #5d7b93;">GraphQL</th>
+                                    <th style="color: #d6eaff;">REST</th>
+                                    <th>Diferença %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="text-end mt-2 text-muted fst-italic small">
+                    * Médias calculadas com base nos filtros selecionados acima.
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATASET ---
+        const rawData = [
+            // Manhã
+            {period: 'Manhã', provider: 'graphql', level: 'simple', duration: 1853.141, bytes: 1896, requests: 1},
+            {period: 'Manhã', provider: 'graphql', level: 'simple', duration: 1592.718, bytes: 1896, requests: 1},
+            {period: 'Manhã', provider: 'graphql', level: 'simple', duration: 1400.403, bytes: 1896, requests: 1},
+            {period: 'Manhã', provider: 'rest', level: 'simple', duration: 8941.516, bytes: 75866, requests: 21}, 
+            {period: 'Manhã', provider: 'rest', level: 'simple', duration: 8154.531, bytes: 95886, requests: 21},
+            {period: 'Manhã', provider: 'rest', level: 'simple', duration: 7702.308, bytes: 95886, requests: 21},
+            {period: 'Manhã', provider: 'graphql', level: 'medium', duration: 1633.859, bytes: 6852, requests: 1},
+            {period: 'Manhã', provider: 'graphql', level: 'medium', duration: 1498.477, bytes: 6852, requests: 1},
+            {period: 'Manhã', provider: 'graphql', level: 'medium', duration: 1835.597, bytes: 6852, requests: 1},
+            {period: 'Manhã', provider: 'rest', level: 'medium', duration: 6125.764, bytes: 415551, requests: 16}, 
+            {period: 'Manhã', provider: 'rest', level: 'medium', duration: 7006.375, bytes: 415551, requests: 16},
+            {period: 'Manhã', provider: 'rest', level: 'medium', duration: 6596.439, bytes: 415264, requests: 16},
+            {period: 'Manhã', provider: 'graphql', level: 'complex', duration: 4811.411, bytes: 13701, requests: 1},
+            {period: 'Manhã', provider: 'graphql', level: 'complex', duration: 3165.331, bytes: 13701, requests: 1},
+            {period: 'Manhã', provider: 'graphql', level: 'complex', duration: 2352.432, bytes: 13701, requests: 1},
+            {period: 'Manhã', provider: 'rest', level: 'complex', duration: 7466.326, bytes: 136641, requests: 19}, 
+            {period: 'Manhã', provider: 'rest', level: 'complex', duration: 6976.508, bytes: 136641, requests: 19},
+            {period: 'Manhã', provider: 'rest', level: 'complex', duration: 6646.208, bytes: 136641, requests: 19},
+            // Noite
+            {period: 'Noite', provider: 'graphql', level: 'simple', duration: 1975.672, bytes: 1896, requests: 1},
+            {period: 'Noite', provider: 'graphql', level: 'simple', duration: 2816.912, bytes: 1896, requests: 1},
+            {period: 'Noite', provider: 'graphql', level: 'simple', duration: 1323.5, bytes: 1896, requests: 1},
+            {period: 'Noite', provider: 'rest', level: 'simple', duration: 7600.635, bytes: 90962, requests: 21},
+            {period: 'Noite', provider: 'rest', level: 'simple', duration: 7245.637, bytes: 90962, requests: 21},
+            {period: 'Noite', provider: 'rest', level: 'simple', duration: 7238.584, bytes: 90962, requests: 21},
+            {period: 'Noite', provider: 'graphql', level: 'medium', duration: 2561.177, bytes: 6852, requests: 1},
+            {period: 'Noite', provider: 'graphql', level: 'medium', duration: 1409.631, bytes: 6852, requests: 1},
+            {period: 'Noite', provider: 'graphql', level: 'medium', duration: 1711.694, bytes: 6852, requests: 1},
+            {period: 'Noite', provider: 'rest', level: 'medium', duration: 5976.516, bytes: 416167, requests: 16},
+            {period: 'Noite', provider: 'rest', level: 'medium', duration: 5620.61, bytes: 416167, requests: 16},
+            {period: 'Noite', provider: 'rest', level: 'medium', duration: 5685.289, bytes: 416167, requests: 16},
+            {period: 'Noite', provider: 'graphql', level: 'complex', duration: 2850.323, bytes: 13589, requests: 1},
+            {period: 'Noite', provider: 'graphql', level: 'complex', duration: 2880.368, bytes: 13589, requests: 1},
+            {period: 'Noite', provider: 'graphql', level: 'complex', duration: 2209.559, bytes: 13589, requests: 1},
+            {period: 'Noite', provider: 'rest', level: 'complex', duration: 6192.325, bytes: 185701, requests: 19},
+            {period: 'Noite', provider: 'rest', level: 'complex', duration: 6347.023, bytes: 185701, requests: 19},
+            {period: 'Noite', provider: 'rest', level: 'complex', duration: 6037.903, bytes: 185701, requests: 19},
+            // Tarde
+            {period: 'Tarde', provider: 'graphql', level: 'simple', duration: 1879.16, bytes: 1896, requests: 1},
+            {period: 'Tarde', provider: 'graphql', level: 'simple', duration: 1455.765, bytes: 1896, requests: 1},
+            {period: 'Tarde', provider: 'graphql', level: 'simple', duration: 1327.38, bytes: 1896, requests: 1},
+            {period: 'Tarde', provider: 'rest', level: 'simple', duration: 8586.874, bytes: 96490, requests: 21},
+            {period: 'Tarde', provider: 'rest', level: 'simple', duration: 7932.91, bytes: 96490, requests: 21},
+            {period: 'Tarde', provider: 'rest', level: 'simple', duration: 7737.706, bytes: 96490, requests: 21},
+            {period: 'Tarde', provider: 'graphql', level: 'medium', duration: 2054.558, bytes: 6852, requests: 1},
+            {period: 'Tarde', provider: 'graphql', level: 'medium', duration: 1942.472, bytes: 6852, requests: 1},
+            {period: 'Tarde', provider: 'graphql', level: 'medium', duration: 1689.983, bytes: 6852, requests: 1},
+            {period: 'Tarde', provider: 'rest', level: 'medium', duration: 6606.39, bytes: 412977, requests: 16},
+            {period: 'Tarde', provider: 'rest', level: 'medium', duration: 6342.687, bytes: 412977, requests: 16},
+            {period: 'Tarde', provider: 'rest', level: 'medium', duration: 6789.192, bytes: 412977, requests: 16},
+            {period: 'Tarde', provider: 'graphql', level: 'complex', duration: 3211.937, bytes: 13402, requests: 1},
+            {period: 'Tarde', provider: 'graphql', level: 'complex', duration: 3257.415, bytes: 13402, requests: 1},
+            {period: 'Tarde', provider: 'graphql', level: 'complex', duration: 4240.889, bytes: 13402, requests: 1},
+            {period: 'Tarde', provider: 'rest', level: 'complex', duration: 7371.969, bytes: 136641, requests: 19},
+            {period: 'Tarde', provider: 'rest', level: 'complex', duration: 6889.695, bytes: 136641, requests: 19},
+            {period: 'Tarde', provider: 'rest', level: 'complex', duration: 7080.565, bytes: 136641, requests: 19}
+        ];
+
+        const colors = { graphql: '#e535ab', rest: '#3498db' };
+        const levels = ['simple', 'medium', 'complex'];
+        const levelLabels = {'simple': 'Simples', 'medium': 'Médio', 'complex': 'Complexo'};
+
+        // --- FILTER LOGIC ---
+        function getFilteredData() {
+            // Get checkbox values
+            const checkedPeriods = Array.from(document.querySelectorAll('.filter-period:checked')).map(el => el.value);
+            const checkedProviders = Array.from(document.querySelectorAll('.filter-provider:checked')).map(el => el.value);
+
+            return rawData.filter(d => 
+                checkedPeriods.includes(d.period) && 
+                checkedProviders.includes(d.provider)
+            );
+        }
+
+        // --- CALCULATION ---
+        function calculateStats(data) {
+            const stats = {};
+            levels.forEach(lvl => {
+                stats[lvl] = {};
+                ['graphql', 'rest'].forEach(prov => {
+                    const filtered = data.filter(d => d.level === lvl && d.provider === prov);
+                    if (filtered.length === 0) {
+                        stats[lvl][prov] = null;
+                    } else {
+                        const durations = filtered.map(d => d.duration);
+                        const bytes = filtered.map(d => d.bytes);
+                        stats[lvl][prov] = {
+                            avgTime: _.mean(durations),
+                            stdTime: calculateStdDev(durations),
+                            avgBytes: _.mean(bytes),
+                            requests: filtered.map(d => d.requests)[0] 
+                        };
+                    }
+                });
+            });
+            return stats;
+        }
+
+        function calculateStdDev(arr) {
+            if (arr.length <= 1) return 0;
+            const mean = _.mean(arr);
+            return Math.sqrt(_.mean(arr.map(val => Math.pow(val - mean, 2))));
+        }
+
+        // --- RENDERERS ---
+        function renderTable(data) {
+            const stats = calculateStats(data);
+            const tbody = document.querySelector('#statsTable tbody');
+            let html = '';
+
+            levels.forEach(lvl => {
+                const gql = stats[lvl].graphql;
+                const rest = stats[lvl].rest;
+
+                const gqlTime = gql ? `<span class="value-main">${gql.avgTime.toFixed(0)}</span><span class="value-sub">±${gql.stdTime.toFixed(0)}</span>` : '-';
+                const restTime = rest ? `<span class="value-main">${rest.avgTime.toFixed(0)}</span><span class="value-sub">±${rest.stdTime.toFixed(0)}</span>` : '-';
+                
+                const gqlBytes = gql ? `<span class="value-main">${gql.avgBytes.toLocaleString()}</span>` : '-';
+                const restBytes = rest ? `<span class="value-main">${rest.avgBytes.toLocaleString()}</span>` : '-';
+
+                // Diff Badges
+                let timeBadge = '<span class="badge-diff bg-neutral">-</span>';
+                let bytesBadge = '<span class="badge-diff bg-neutral">-</span>';
+
+                if (gql && rest) {
+                    const timeDiff = ((gql.avgTime - rest.avgTime) / rest.avgTime) * 100;
+                    const bytesDiff = ((gql.avgBytes - rest.avgBytes) / rest.avgBytes) * 100;
+                    
+                    timeBadge = `<span class="badge-diff ${timeDiff < 0 ? 'bg-better' : 'bg-worse'}">${timeDiff.toFixed(1)}%</span>`;
+                    bytesBadge = `<span class="badge-diff ${bytesDiff < 0 ? 'bg-better' : 'bg-worse'}">${bytesDiff.toFixed(1)}%</span>`;
+                }
+
+                html += `
+                    <tr>
+                        <td class="level-cell">${levelLabels[lvl]}</td>
+                        <td>${gqlTime}</td>
+                        <td>${restTime}</td>
+                        <td>${timeBadge}</td>
+                        <td class="border-left-sep">${gqlBytes}</td>
+                        <td>${restBytes}</td>
+                        <td>${bytesBadge}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function renderCharts(data) {
+            // Plotly Config
+            const config = {responsive: true, displayModeBar: false};
+            const layoutBase = {
+                margin: {t: 20, b: 40, l: 60, r: 20},
+                font: {family: 'Segoe UI, sans-serif', color: '#555'},
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                showlegend: true,
+                legend: {orientation: 'h', y: -0.2}
+            };
+
+            const activeProviders = Array.from(new Set(data.map(d => d.provider)));
+            const stats = calculateStats(data);
+            const xLabels = levels.map(l => levelLabels[l]);
+
+            // 1. REQUESTS
+            const trReq = [];
+            if(activeProviders.includes('graphql')) trReq.push({x:xLabels, y:levels.map(l=>stats[l].graphql?.requests||0), name:'GQL', type:'bar', marker:{color:colors.graphql}, textposition:'auto', texttemplate:'%{y}'});
+            if(activeProviders.includes('rest')) trReq.push({x:xLabels, y:levels.map(l=>stats[l].rest?.requests||0), name:'REST', type:'bar', marker:{color:colors.rest}, textposition:'auto', texttemplate:'%{y}'});
+            Plotly.newPlot('chartRequests', trReq, {...layoutBase, yaxis:{title:'Chamadas'}}, config);
+
+            // 2. SCATTER
+            const trScat = [];
+            activeProviders.forEach(prov => {
+                levels.forEach(lvl => {
+                    const subset = data.filter(d => d.provider === prov && d.level === lvl);
+                    if(subset.length) {
+                        trScat.push({
+                            x: subset.map(d=>d.duration), y: subset.map(d=>d.bytes),
+                            mode:'markers', type:'scatter', name:`${prov==='graphql'?'GQL':'REST'} ${levelLabels[lvl].substring(0,3)}`,
+                            marker:{color:colors[prov], symbol:lvl==='simple'?'circle':(lvl==='medium'?'square':'diamond'), size:10, opacity:0.7}
+                        });
+                    }
+                });
+            });
+            Plotly.newPlot('chartScatter', trScat, {...layoutBase, xaxis:{title:'ms'}, yaxis:{title:'Bytes', type:'log'}}, config);
+
+            // 3. BOXPLOT
+            const trBox = activeProviders.map(prov => ({
+                y: data.filter(d=>d.provider===prov).map(d=>d.duration),
+                x: data.filter(d=>d.provider===prov).map(d=>levelLabels[d.level]),
+                name: prov.toUpperCase(), type:'box', marker:{color:colors[prov]}
+            }));
+            Plotly.newPlot('chartDurationBox', trBox, {...layoutBase, boxmode:'group', yaxis:{title:'ms'}}, config);
+
+            // 4. BAR BYTES
+            const trBar = activeProviders.map(prov => ({
+                x: xLabels, y: levels.map(l=>stats[l][prov]?.avgBytes||0),
+                name: prov.toUpperCase(), type:'bar', marker:{color:colors[prov]}
+            }));
+            Plotly.newPlot('chartSizeBytes', trBar, {...layoutBase, barmode:'group', yaxis:{title:'Bytes', type:'log'}}, config);
+
+            // 5. EVOLUTION
+            const trLine = activeProviders.map(prov => ({
+                x: xLabels, y: levels.map(l=>stats[l][prov]?.avgTime||null),
+                name: prov.toUpperCase(), mode:'lines+markers', line:{color:colors[prov], width:3}
+            }));
+            Plotly.newPlot('chartEvolution', trLine, {...layoutBase, yaxis:{title:'Média (ms)'}}, config);
+
+            // 6. TEMPORAL 
+            const trTemp = activeProviders.map(prov => {
+                const subset = data.filter(d=>d.provider===prov && d.level==='simple');
+                return {
+                    x: subset.map(d=>d.period),
+                    y: subset.map(d=>d.duration),
+                    name: `${prov.toUpperCase()}`, type:'box', marker:{color:colors[prov]}
+                };
+            });
+            Plotly.newPlot('chartTemporal', trTemp, {...layoutBase, boxmode:'group', yaxis:{title:'ms'}}, config);
+        }
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputs = document.querySelectorAll('input[type=checkbox]');
+            inputs.forEach(el => el.addEventListener('change', () => {
+                const filtered = getFilteredData();
+                renderTable(filtered);
+                renderCharts(filtered);
+            }));
+            
+            // First load
+            const initData = getFilteredData();
+            renderTable(initData);
+            renderCharts(initData);
+        });
+    </script>
+</body>
+</html>
