@@ -1,0 +1,39 @@
+@startuml
+title Metodologia
+skinparam style strictuml
+skinparam defaultTextAlignment center
+
+start
+
+:<b>1. Planejamento</b>
+Definição de métricas (Tempo/Tamanho)
+e cenários (Simples, Médio, Complexo);
+
+partition "2. Coleta de Dados (Script Python)" {
+note right
+        Executado em 3 períodos:
+        Manhã, Tarde e Noite
+    end note
+    repeat
+        :Selecionar Nível de Complexidade;
+        
+        fork
+            :<b>Tratamento GraphQL</b>
+            1 Única Requisição (POST);
+        fork again
+            :<b>Tratamento REST</b>
+            Múltiplas Requisições (GETs)
+            (Under-fetching);
+        end fork
+        
+        :Calcular Duração e Bytes;
+        :Gravar no CSV;
+    repeat while (Há iterações pendentes?)
+}
+
+:<b>3. Análise de Resultados</b>
+Concatenação dos dados (Manhã/Tarde/Noite)
+e geração do Dashboard (Charts & Stats);
+
+stop
+@enduml
